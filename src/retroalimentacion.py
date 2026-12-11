@@ -1,8 +1,16 @@
 import pandas as pd
 from src.features_modelo import entrenar_sistema_ml
+from src.validacion_backup import crear_respaldo_estado
 
 
 def ingestar_auditoria_y_reentrenar(df_auditoria: pd.DataFrame):
+    cols_req = ["Fecha de movimiento", "Cod_producto", "Cod_Real_Encontrado_En_Cruce"]
+    faltantes = [c for c in cols_req if c not in df_auditoria.columns]
+    if faltantes:
+        raise ValueError(f"El archivo de auditoría no contiene las columnas requeridas: {', '.join(faltantes)}")
+
+    crear_respaldo_estado(etiqueta="reentrenamiento")
+
     hist_path = "data/processed/kardex_historico_anonimizado.csv"
     cat_path = "data/processed/catalogo_skus.csv"
 
@@ -11,7 +19,8 @@ def ingestar_auditoria_y_reentrenar(df_auditoria: pd.DataFrame):
     cat_df = pd.read_csv(cat_path)
 
     aud = df_auditoria.copy()
-    aud["Fecha de movimiento"] = pd.to_datetime(aud["Fecha de movimiento"])
+    aud["Fecha de movimiento"] = pd.to_datetime(aud["Fecha de movimiento"], errors="coerce")
+    aud = aud.dropna(subset=["Fecha de movimiento"])
     aud["Cod_producto"] = aud["Cod_producto"].astype(str).str.strip()
     aud["Cod_Real_Encontrado_En_Cruce"] = aud["Cod_Real_Encontrado_En_Cruce"].fillna("").astype(str).str.strip()
 

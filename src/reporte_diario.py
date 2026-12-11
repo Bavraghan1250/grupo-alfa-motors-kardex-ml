@@ -5,6 +5,7 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from src.features_modelo import construir_features_causales
+from src.validacion_backup import validar_archivo_ventas, crear_respaldo_estado
 
 
 def obtener_candidatos_cruce_v2(sku: str, pares_hist: dict, df_cat: pd.DataFrame, top_k: int = 3) -> str:
@@ -173,15 +174,17 @@ def procesar_ventas_diarias_ejecutivo(df_nuevas_ventas: pd.DataFrame, fecha_repo
     cat_df = pd.read_csv(cat_path)
     artefactos = joblib.load(model_path)
 
-    nuevas = df_nuevas_ventas.copy()
-    nuevas["Fecha de movimiento"] = pd.to_datetime(nuevas["Fecha de movimiento"])
-    nuevas["Cod_producto"] = nuevas["Cod_producto"].astype(str).str.strip()
+    es_valido, avisos, nuevas = validar_archivo_ventas(df_nuevas_ventas, cat_df)
+    if not es_valido:
+        raise ValueError(" | ".join(avisos))
+
+    crear_respaldo_estado(etiqueta="carga_diaria")
+
     nuevas["Nombre producto"] = nuevas["Cod_producto"].map(
         cat_df.set_index("Cod_producto")["Nombre producto"]
-    ).fillna(nuevas.get("Nombre producto", ""))
+    ).fillna(nuevas.get("Nombre producto", "REPUESTO NO CATALOGADO"))
     nuevas["Tipo de Movimiento"] = "Venta a Cliente"
     nuevas["Entrada"] = 0.0
-    nuevas["Salida"] = pd.to_numeric(nuevas["Salida"], errors="coerce").fillna(0.0)
     if "id_cliente_anon" not in nuevas.columns:
         nuevas["id_cliente_anon"] = nuevas.get("Cliente / Origen", "CLI-NUEVO").apply(
             lambda x: str(x).split("|")[0].strip() if "|" in str(x) else str(x).strip()
@@ -233,4 +236,4 @@ def procesar_ventas_diarias_ejecutivo(df_nuevas_ventas: pd.DataFrame, fecha_repo
 
     ruta_salida = f"reports/Reporte_Verificacion_Kardex_{fecha_reporte}.xlsx"
     exportar_excel_auditoria_ejecutivo(reporte, fecha_reporte, ruta_salida)
-    return reporte, ruta_salida
+    return reporte, ruta_salida, avisos

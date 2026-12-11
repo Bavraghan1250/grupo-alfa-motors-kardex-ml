@@ -1,5 +1,11 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
 .DS_Store
 *.zip
+data/backups/
+.venv/
+venv/
+# Descomenta la siguiente linea si deseas ocultar el Excel fuente en repositorios publicos:
+# data/raw/*.xlsx
