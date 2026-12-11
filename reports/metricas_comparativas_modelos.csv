@@ -1,0 +1,4 @@
+Modelo,Umbral_Calibrado,Precision,Recall,F1_Score,TP,FP,FN,TN
+Isolation Forest,-0.0176,0.0652,0.1667,0.0938,3,43,15,54
+Autoencoder (MLP),0.0171,0.1842,0.3889,0.25,7,31,11,66
+Ensamble Híbrido (IF + AE),-0.1772,0.093,0.2222,0.1311,4,39,14,58
